@@ -1,0 +1,23 @@
+{
+  "formato": "auri-curva",
+  "versao": 1,
+  "curvas": [
+    {
+      "nome": "Minha curva",
+      "descricao": "Exemplo: JM-1 com um pouco mais de graves.",
+      "alvo": "jm1",
+      "preamp": -5,
+      "filtros": [
+        { "tipo": "PK", "freq": 11107, "ganho": -4.8, "q": 2.5 },
+        { "tipo": "PK", "freq": 1027, "ganho": -1.7, "q": 1.98 },
+        { "tipo": "PK", "freq": 20, "ganho": -3.6, "q": 0.57 },
+        { "tipo": "PK", "freq": 7055, "ganho": -3.8, "q": 2.5 },
+        { "tipo": "PK", "freq": 4588, "ganho": -8, "q": 2.5 },
+        { "tipo": "PK", "freq": 2208, "ganho": -8.2, "q": 1.83 },
+        { "tipo": "LS", "freq": 297, "ganho": -1.5, "q": 0.81 },
+        { "tipo": "PK", "freq": 595, "ganho": 3.5, "q": 0.42 },
+        { "tipo": "PK", "freq": 3144, "ganho": 5.6, "q": 1.69 }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "name": "auri-eq",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Extensão do Chrome que grava e reconhece curvas de equalização no cabo DSP do Kuba Auri",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "build": "node scripts/build.js",
+    "build:release": "npm run build",
+    "lint": "biome lint --error-on-warnings",
+    "lint:fix": "biome lint --write",
+    "test": "node --test \"tests/unit/**/*.test.js\"",
+    "test:e2e": "npm run build && node --test \"tests/e2e/**/*.test.js\"",
+    "test:e2e:install": "playwright install chromium",
+    "check": "npm run lint && npm test && npm run test:e2e"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.12",
+    "esbuild": "0.28.2",
+    "playwright": "1.63.0"
+  }
+}

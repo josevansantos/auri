@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Auri EQ</title>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <header class="cable" id="cable" data-state="off">
+    <div>
+      <p class="cable-label"><span class="dot"></span><span id="cableLabel">Cabo desconectado</span></p>
+      <h1 id="cableCurve">Plugue o Auri para começar</h1>
+      <p class="cable-detail" id="cableDetail"></p>
+    </div>
+    <button type="button" id="cableBtn">Conectar</button>
+  </header>
+
+  <div class="body">
+    <nav aria-label="Curvas">
+      <div id="list"></div>
+      <div class="nav-actions">
+        <button type="button" id="importBtn">Importar JSON</button>
+        <a class="button" href="modelo-curva.json" download="modelo-curva.json">Baixar modelo</a>
+        <input type="file" id="file" accept=".json,application/json" hidden>
+      </div>
+    </nav>
+
+    <main>
+      <div class="title-row">
+        <div>
+          <h2 id="name"></h2>
+          <p id="description"></p>
+        </div>
+        <div class="title-actions">
+          <button type="button" id="abxBtn">Teste cego</button>
+          <button type="button" id="removeBtn" hidden>Remover</button>
+        </div>
+      </div>
+
+      <figure>
+        <figcaption>
+          <span><i class="key key-result"></i>Auri com esta curva</span>
+          <span><i class="key key-target"></i><span id="targetName"></span></span>
+        </figcaption>
+        <div class="plot" id="plot"></div>
+      </figure>
+
+      <details>
+        <summary>Filtros gravados</summary>
+        <table>
+          <thead><tr><th>#</th><th>Tipo</th><th>Frequência</th><th>Ganho</th><th>Q</th></tr></thead>
+          <tbody id="bands"></tbody>
+        </table>
+        <p id="preamp"></p>
+      </details>
+    </main>
+  </div>
+
+  <footer>
+    <p id="status" role="status"></p>
+    <button type="button" class="primary" id="applyBtn">Gravar no fone</button>
+  </footer>
+
+  <dialog id="abx" aria-labelledby="abxTitle">
+    <h2 id="abxTitle">Teste cego: <span data-abx="curve"></span></h2>
+    <p>A e B têm a mesma equalização. A usa a etiqueta do site (101) e B usa a da extensão. X é um dos dois, sorteado.</p>
+    <p><strong data-abx="progress"></strong></p>
+    <p data-abx="message" role="status"></p>
+    <div data-abx="controls" class="abx-controls">
+      <button type="button" data-abx="a">Ouvir A</button>
+      <button type="button" data-abx="b">Ouvir B</button>
+      <button type="button" data-abx="x">Ouvir X</button>
+      <button type="button" data-abx="isA">X é o A</button>
+      <button type="button" data-abx="isB">X é o B</button>
+    </div>
+    <p class="abx-close"><button type="button" data-abx="close">Fechar</button></p>
+  </dialog>
+</body>
+</html>
