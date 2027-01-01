@@ -1,0 +1,194 @@
+name: Release
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: write
+
+env:
+  # Diferente do nome do repositório: o GitHub também publica um zip do código-fonte,
+  # e aquele não tem a extensão montada.
+  EXTENSION_SLUG: auri-eq-extension
+  EXTENSION_NAME: Auri EQ
+
+jobs:
+  release:
+    name: Test → Build → Release
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          # A versão é calculada a partir do histórico e das tags.
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run tests
+        run: npm test
+
+      - name: Lint
+        run: npm run lint
+
+      # Só os commits deste push, para que antigos fora da convenção não travem
+      # todas as releases.
+      - name: Validate commit messages
+        env:
+          BEFORE_SHA: ${{ github.event.before }}
+          AFTER_SHA: ${{ github.event.after }}
+        run: |
+          node <<'NODE'
+          const { execSync } = require('node:child_process');
+
+          let range;
+          if (
+            process.env.BEFORE_SHA &&
+            process.env.BEFORE_SHA !== '0000000000000000000000000000000000000000' &&
+            process.env.AFTER_SHA
+          ) {
+            range = `${process.env.BEFORE_SHA}..${process.env.AFTER_SHA}`;
+          } else {
+            const lastTag = execSync('git describe --tags --abbrev=0 2>/dev/null || true', {
+              encoding: 'utf8',
+            }).trim();
+            range = lastTag ? `${lastTag}..HEAD` : 'HEAD';
+          }
+
+          const raw = execSync(`git log ${range} --pretty=format:%s%n%b%x1e`, { encoding: 'utf8' });
+          const entries = raw
+            .split('\x1e')
+            .map((entry) => entry.trim())
+            .filter(Boolean);
+
+          const conventionalPattern = /^(feat|fix|perf|refactor|docs|style|test|build|ci|chore|revert)(\([^)]+\))?!?: .+/;
+          const mergePattern = /^Merge /;
+
+          const invalid = entries.filter((entry) => {
+            const subject = entry.split('\n')[0] ?? '';
+            return !conventionalPattern.test(subject) && !mergePattern.test(subject);
+          });
+
+          if (invalid.length > 0) {
+            console.error('Invalid commit messages (Conventional Commits required):');
+            for (const entry of invalid) {
+              console.error(`- ${entry.split('\n')[0] ?? ''}`);
+            }
+            process.exit(1);
+          }
+          NODE
+
+      # Altera os arquivos no runner; o commit só acontece depois do build.
+      - name: Determine release bump
+        id: version
+        run: |
+          node <<'NODE'
+          const { execSync } = require('node:child_process');
+          const fs = require('node:fs');
+
+          const lastTag = execSync('git describe --tags --abbrev=0 2>/dev/null || true', {
+            encoding: 'utf8',
+          }).trim();
+          const range = lastTag ? `${lastTag}..HEAD` : 'HEAD';
+          const raw = execSync(`git log ${range} --pretty=format:%s%n%b%x1e`, { encoding: 'utf8' });
+          const entries = raw
+            .split('\x1e')
+            .map((entry) => entry.trim())
+            .filter(Boolean);
+
+          const resolveBumpType = (commits) => {
+            let next = null;
+            for (const commit of commits) {
+              const [subject = '', ...bodyParts] = commit.split('\n');
+              const body = bodyParts.join('\n');
+              if (/BREAKING CHANGE:/m.test(body) || /^\w+(\([^)]+\))?!:/.test(subject)) {
+                return 'major';
+              }
+              if (subject.startsWith('feat')) {
+                next = 'minor';
+              } else if (/^(fix|perf|refactor)/.test(subject) && next === null) {
+                next = 'patch';
+              }
+            }
+            return next;
+          };
+
+          const bumpType = resolveBumpType(entries);
+
+          if (bumpType === null) {
+            console.log('No release-worthy commits found. Skipping release.');
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, 'should_release=false\n');
+            process.exit(0);
+          }
+
+          const readJson = (filePath) => JSON.parse(fs.readFileSync(filePath, 'utf8'));
+          const writeJson = (filePath, data) =>
+            fs.writeFileSync(filePath, `${JSON.stringify(data, null, 2)}\n`);
+
+          const manifest = readJson('src/manifest.json');
+          const pkg = readJson('package.json');
+          const lock = readJson('package-lock.json');
+
+          if (manifest.version !== pkg.version) {
+            throw new Error(`version mismatch: manifest=${manifest.version} package=${pkg.version}`);
+          }
+
+          const [major = 0, minor = 0, patch = 0] = manifest.version.split('.').map(Number);
+          const version = {
+            major: `${major + 1}.0.0`,
+            minor: `${major}.${minor + 1}.0`,
+            patch: `${major}.${minor}.${patch + 1}`,
+          }[bumpType];
+
+          manifest.version = version;
+          pkg.version = version;
+          lock.version = version;
+          lock.packages[''].version = version;
+          writeJson('src/manifest.json', manifest);
+          writeJson('package.json', pkg);
+          writeJson('package-lock.json', lock);
+
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, 'should_release=true\n');
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, `value=${version}\n`);
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, `tag=v${version}\n`);
+          NODE
+
+      - name: Build release
+        if: steps.version.outputs.should_release == 'true'
+        run: npm run build:release
+
+      # Compacta o conteúdo de dist/, para o manifest.json ficar na raiz.
+      - name: Create ZIP
+        if: steps.version.outputs.should_release == 'true'
+        run: |
+          cd dist
+          zip -r "../${EXTENSION_SLUG}-${{ steps.version.outputs.value }}.zip" .
+
+      - name: Commit and push version bump
+        if: steps.version.outputs.should_release == 'true'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add src/manifest.json package.json package-lock.json
+          git commit -m "chore(release): bump version to ${{ steps.version.outputs.tag }}"
+          git push
+
+      - name: Create GitHub Release
+        if: steps.version.outputs.should_release == 'true'
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ steps.version.outputs.tag }}
+          name: ${{ env.EXTENSION_NAME }} ${{ steps.version.outputs.tag }}
+          generate_release_notes: true
+          files: ${{ env.EXTENSION_SLUG }}-${{ steps.version.outputs.value }}.zip
