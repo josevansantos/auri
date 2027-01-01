@@ -1,6 +1,6 @@
 {
   "name": "auri-eq",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Extensão do Chrome que grava e reconhece curvas de equalização no cabo DSP do Kuba Auri",
   "type": "module",

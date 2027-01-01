@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Auri EQ",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAsGMy4ycj7nt6uuwV4jZdo57ETDxouEtyaCmLf3JRk36fglEIKcizXoBhxsoNLS5KfC+fyGKW4y75GCcphyWNTLPWEGPFVoxO/1sax4msNTCbGjLz8jFNMCvx9Mgk/o5l/YpQcPn7ztNCuPffZi15yvfiQS9eAhKakVZ0eEROTFm+OFtsxMQJx7QuDggB9lIHX8+z6TEunAge2jINRJyR1GUFcImQIRaN4mBiskBGox/aKnayUy2WM8bXCQgmc8Ezh7vsu6ddA57Nu1o52BpsoEaQwBHX3BBmv0NNFfSDljUBqeAZJvBdRwxXtFJtGLfZjU/hP4FwGDcpyCoabGcl9QIDAQAB",
   "description": "Grava curvas de equalização no cabo DSP do Kuba Auri e reconhece qual está gravada. Não oficial.",
   "minimum_chrome_version": "116",
