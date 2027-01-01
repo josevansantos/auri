@@ -1,0 +1,9 @@
+node_modules/
+dist/
+test-results/
+*.log
+.DS_Store
+.claude/
+
+# Metade privada da chave que define o ID da extensão. Nunca envie ao Git.
+*.pem
